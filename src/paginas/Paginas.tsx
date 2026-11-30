@@ -71,12 +71,53 @@ function Footer() {
   );
 }
 
-function Shell({ children }: { children: ReactNode }) {
+// Barra fija abajo, solo en celular (el 91% de las visitas desde Google llega
+// desde el celu). Mucha gente entraba a una especialidad y se iba sin contactar:
+// con la barra, WhatsApp y la reserva quedan siempre a un toque.
+type Barra = { origin: string; textoWa: string; service?: string };
+
+function BarraContacto({ origin, textoWa, service }: Barra) {
+  return (
+    <div className="md:hidden fixed inset-x-0 bottom-0 z-40 bg-white/95 border-t border-[#E8D5C4] px-3 py-2.5 flex gap-2" style={{ paddingBottom: "max(0.625rem, env(safe-area-inset-bottom))" }}>
+      <a
+        href={waUrl(textoWa)}
+        target="_blank"
+        rel="noopener"
+        data-track="whatsapp_click"
+        data-origin={origin}
+        data-service={service}
+        className="flex-1 text-center px-4 py-3 rounded-full bg-[#C2006B] text-white font-bold text-sm"
+      >
+        Escribinos por WhatsApp
+      </a>
+      <a
+        href={BRAND_INFO.agendaProUrl}
+        target="_blank"
+        rel="noopener"
+        data-track="agendapro_direct_click"
+        data-origin={origin}
+        data-service={service}
+        className="px-4 py-3 rounded-full border-2 border-[#5C1A3D] text-[#5C1A3D] font-bold text-sm"
+      >
+        Reservar
+      </a>
+    </div>
+  );
+}
+
+function Shell({ children, barra }: { children: ReactNode; barra?: Barra }) {
   return (
     <>
       <Header />
       <main className="font-sans">{children}</main>
       <Footer />
+      {barra && (
+        <>
+          <BarraContacto {...barra} />
+          {/* Espacio para que la barra no tape el final del footer. */}
+          <div className="md:hidden h-20 bg-[#5C1A3D]" aria-hidden="true" />
+        </>
+      )}
     </>
   );
 }
@@ -119,7 +160,7 @@ export function EspecialidadPage({ esp }: { esp: Especialidad }) {
   const teleconsulta = !SIN_TELECONSULTA.has(esp.nombre);
   const grupos = gruposDeEspecialidad(esp.nombre);
   return (
-    <Shell>
+    <Shell barra={{ origin: "especialidad_barra", textoWa, service: esp.nombre }}>
       <section className="bg-white border-b border-[#E8D5C4]/40">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14 grid gap-8 lg:grid-cols-[1.4fr_1fr] items-start">
           <div>
@@ -179,6 +220,18 @@ export function EspecialidadPage({ esp }: { esp: Especialidad }) {
               <p className="text-sm text-gray-600 font-light mt-1">
                 Los días y horarios cambian seguido. Los ves actualizados en la agenda online, o te los pasamos por WhatsApp.
               </p>
+              <a
+                href={waUrl(textoWa)}
+                target="_blank"
+                rel="noopener"
+                data-track="whatsapp_click"
+                data-origin="especialidad_precio"
+                data-service={esp.nombre}
+                data-stype="Consulta"
+                className="mt-4 block text-center px-5 py-3 rounded-full bg-[#C2006B] text-white font-bold hover:bg-[#5C1A3D] transition-colors"
+              >
+                Consultá disponibilidad por WhatsApp
+              </a>
             </div>
           </div>
         </div>
@@ -221,6 +274,36 @@ export function EspecialidadPage({ esp }: { esp: Especialidad }) {
               </div>
             </dl>
           </section>
+
+          <section className="rounded-2xl bg-[#5C1A3D] text-white p-6 sm:p-8">
+            <h2 className="font-extrabold text-xl sm:text-2xl leading-tight">¿Querés el turno de {esp.nombre.toLowerCase()}?</h2>
+            <p className="mt-2 text-sm text-[#F8F6F4]/90 font-light">Escribinos por WhatsApp y te pasamos los días disponibles, o reservá directo en la agenda online.</p>
+            <div className="mt-5 flex flex-col sm:flex-row gap-3">
+              <a
+                href={waUrl(textoWa)}
+                target="_blank"
+                rel="noopener"
+                data-track="whatsapp_click"
+                data-origin="especialidad_cierre"
+                data-service={esp.nombre}
+                data-stype="Consulta"
+                className="text-center px-6 py-3 rounded-full bg-[#C2006B] text-white font-bold hover:bg-white hover:text-[#5C1A3D] transition-colors"
+              >
+                Escribinos por WhatsApp
+              </a>
+              <a
+                href={BRAND_INFO.agendaProUrl}
+                target="_blank"
+                rel="noopener"
+                data-track="agendapro_direct_click"
+                data-origin="especialidad_cierre"
+                data-service={esp.nombre}
+                className="text-center px-6 py-3 rounded-full border-2 border-white text-white font-bold hover:bg-white hover:text-[#5C1A3D] transition-colors"
+              >
+                Reservá online
+              </a>
+            </div>
+          </section>
         </div>
 
         <aside className="space-y-8">
@@ -259,7 +342,7 @@ export function EspecialidadPage({ esp }: { esp: Especialidad }) {
 
 export function EspecialidadesIndex() {
   return (
-    <Shell>
+    <Shell barra={{ origin: "especialidades_barra", textoWa: "Hola BA! Quiero consultar por un turno. (Vengo de la web)" }}>
       <section className="bg-white border-b border-[#E8D5C4]/40">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
           <Migas items={[{ href: "/", label: "Inicio" }, { label: "Especialidades" }]} />
@@ -334,7 +417,7 @@ export const BUSCADOR_PRECIOS = `<script>(function(){var i=document.getElementBy
 export function PreciosPage() {
   const consultas = ESPECIALIDADES.filter((e) => e.consulta);
   return (
-    <Shell>
+    <Shell barra={{ origin: "precios_barra", textoWa: "Hola BA! Quiero consultar un precio y pedir turno. (Vengo de la web)" }}>
       <section className="bg-white border-b border-[#E8D5C4]/40">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
           <Migas items={[{ href: "/", label: "Inicio" }, { label: "Precios" }]} />
@@ -715,7 +798,7 @@ const WA_LABORATORIO = "Hola BA! Quiero hacerme un análisis de laboratorio. Te 
 export function EstudiosPage() {
   const grupos = GRUPOS_ESTUDIO.map((e) => ({ ...e, grupo: GRUPOS_PRECIOS.find((g) => g.id === e.id) })).filter((e) => e.grupo);
   return (
-    <Shell>
+    <Shell barra={{ origin: "estudios_barra", textoWa: "Hola BA! Quiero un turno para un estudio. (Vengo de la web)" }}>
       <section className="bg-white border-b border-[#E8D5C4]/40">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
           <Migas items={[{ href: "/", label: "Inicio" }, { label: "Estudios" }]} />
@@ -1032,6 +1115,116 @@ export function NoEncontrada() {
           <a href={BRAND_INFO.whatsappUrl} target="_blank" rel="noopener" data-track="whatsapp_click" data-origin="pagina_404" className="font-bold text-[#C2006B] underline underline-offset-4">Escribinos por WhatsApp</a>.
         </p>
       </section>
+    </Shell>
+  );
+}
+
+// ============================================================================
+//  PACKS DE DICIEMBRE · landing para anuncios (Google Ads y Meta)
+// ============================================================================
+//  La web no publica promos en el menú ni en Google: esta página es noindex,
+//  no figura en el sitemap ni en la navegación. Existe porque Google Ads exige
+//  que la oferta del anuncio esté en la página a la que lleva. Los packs se
+//  piden solo por WhatsApp con su palabra clave (regla de campañas de BA).
+//  Datos aprobados en la reunión con las socias del 25/11/2026.
+//  Después del 19/12 un script oculta los packs y deja visible el aviso de fin;
+//  el chequeo sigue hasta el 31/12.
+
+type Pack = { clave: string; nombre: string; precio: number; incluye: string[]; nota: string; hasta: string };
+
+const PACKS_DIC: Pack[] = [
+  {
+    clave: "GINE",
+    nombre: "Pack ginecológico",
+    precio: 80000,
+    incluye: ["Consulta ginecológica", "PAP", "Colposcopía", "Una ecografía a elección: transvaginal o mamaria"],
+    nota: "Según disponibilidad de turnos.",
+    hasta: "2026-12-19",
+  },
+  {
+    clave: "CORAZON",
+    nombre: "Pack cardiológico",
+    precio: 30000,
+    incluye: ["Consulta cardiológica", "Electrocardiograma"],
+    nota: "Niños y adultos.",
+    hasta: "2026-12-19",
+  },
+  {
+    clave: "PIEL",
+    nombre: "Pack dermatológico",
+    precio: 30000,
+    incluye: ["Consulta dermatológica con control de lunares"],
+    nota: "Niños y adultos.",
+    hasta: "2026-12-19",
+  },
+  {
+    clave: "CHEQUEO",
+    nombre: "Chequeo ginecológico completo",
+    precio: 170000,
+    incluye: ["Cinco estudios en un mismo día, en unas 3 horas"],
+    nota: "Todo diciembre.",
+    hasta: "2026-12-31",
+  },
+];
+
+export const PACKS_VENCIMIENTO = `<script>(function(){var hoy=new Date(Date.now()-3*3600000).toISOString().slice(0,10);var quedan=0;[].forEach.call(document.querySelectorAll("[data-hasta]"),function(el){if(hoy>el.dataset.hasta){el.hidden=true}else{quedan++}});var fin=document.getElementById("packs-fin");if(fin&&quedan===0)fin.hidden=false})();</script>`;
+
+export function PacksDiciembrePage() {
+  return (
+    <Shell barra={{ origin: "packs_barra", textoWa: "Hola BA! Quiero consultar por los packs de diciembre. (Vengo de la web)" }}>
+      <section className="bg-[#5C1A3D] text-white">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+          <p className="text-[11px] font-bold tracking-widest uppercase text-[#E8D5C4]">Packs de diciembre · del 8 al 19</p>
+          <h1 className="mt-3 text-4xl sm:text-5xl font-extrabold leading-tight">Cerrá el año cuidándote.</h1>
+          <p className="mt-4 max-w-xl text-[#F8F6F4]/90 font-light leading-relaxed">
+            Ginecología, cardiología y dermatología en BA Consultorios Médicos, Almafuerte 3558, San Justo. Atención particular, sin cuota mensual.
+          </p>
+        </div>
+      </section>
+
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
+        <p id="packs-fin" hidden className="mb-8 rounded-2xl border border-[#E8D5C4] bg-[#F8F6F4] p-6 text-[#5C1A3D]">
+          Los packs de diciembre ya terminaron. Escribinos por WhatsApp y te contamos los valores de este mes, o mirá los{" "}
+          <a href="/precios/" className="font-bold text-[#C2006B] underline underline-offset-4">precios de lista</a>.
+        </p>
+
+        <ul className="grid gap-5 sm:grid-cols-2">
+          {PACKS_DIC.map((p) => (
+            <li key={p.clave} data-hasta={p.hasta} className="rounded-2xl border border-[#E8D5C4] bg-white p-6 flex flex-col">
+              <p className="text-[11px] font-bold tracking-widest uppercase text-[#C2006B]">{p.nombre}</p>
+              <p className="mt-2 text-4xl font-extrabold text-[#5C1A3D]">{formatoPrecio(p.precio)}</p>
+              <ul className="mt-4 space-y-1.5 text-sm text-gray-700">
+                {p.incluye.map((i) => (
+                  <li key={i}>· {i}</li>
+                ))}
+              </ul>
+              <p className="mt-3 text-xs text-gray-500">{p.nota} Hasta el {p.hasta.slice(8, 10)}/12.</p>
+              <a
+                href={waUrl(`${p.clave} · Hola BA! Quiero el ${p.nombre.toLowerCase()} de diciembre. (Vengo de la web)`)}
+                target="_blank"
+                rel="noopener"
+                data-track="whatsapp_click"
+                data-origin="packs_diciembre"
+                data-service={p.nombre}
+                data-stype="Pack"
+                className="mt-5 text-center px-6 py-3 rounded-full bg-[#C2006B] text-white font-bold hover:bg-[#5C1A3D] transition-colors"
+              >
+                Pedilo por WhatsApp: {p.clave}
+              </a>
+            </li>
+          ))}
+        </ul>
+
+        <section className="mt-10 rounded-2xl bg-[#F8F6F4] border border-[#E8D5C4] p-6 text-sm text-gray-700 space-y-2">
+          <h2 className="font-extrabold text-lg text-[#5C1A3D]">Cómo se piden</h2>
+          <p>Solo por WhatsApp, con la palabra clave de cada pack. Te pasamos los turnos disponibles.</p>
+          <p>Pago en efectivo o transferencia. Según disponibilidad de turnos.</p>
+          <p>
+            ¿Buscás otra especialidad? Mirá{" "}
+            <a href="/especialidades/" className="font-bold text-[#C2006B] underline underline-offset-4">todas las especialidades</a> con su precio.
+          </p>
+        </section>
+      </div>
     </Shell>
   );
 }

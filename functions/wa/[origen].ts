@@ -9,6 +9,7 @@
 //   /wa/fb      Facebook
 //   /wa/ads     anuncios de Meta
 //   /wa/gmb     perfil de Google Maps
+//   /wa/google  anuncios de Google Ads (extensión de mensaje o link del anuncio)
 // Cualquier otro texto cuenta como "otro".
 
 import { AvisosEnv, fechaAR, sumar } from "../_lib/avisos";
@@ -21,7 +22,8 @@ const CODIGOS: Record<string, string> = {
   canal: "Vengo del Canal",
   fb: "Vengo de Facebook",
   ads: "Vengo del anuncio",
-  gmb: "Vengo de Google"
+  gmb: "Vengo de Google Maps",
+  google: "Vengo de Google"
 };
 
 export const onRequestGet: PagesFunction<AvisosEnv, "origen"> = async ({ params, env, request, waitUntil }) => {

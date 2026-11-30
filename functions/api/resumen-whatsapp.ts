@@ -30,10 +30,11 @@ const NOMBRES: Record<string, string> = {
   fb: "Facebook",
   ads: "anuncios",
   gmb: "Google Maps",
+  google: "Google",
   otro: "otros links"
 };
 
-const ORIGENES_WA = ["web", "ig", "status", "canal", "fb", "ads", "gmb", "otro"];
+const ORIGENES_WA = ["web", "google", "ig", "status", "canal", "fb", "ads", "gmb", "otro"];
 
 function plural(n: number, uno: string, varios: string): string {
   return n === 1 ? uno : `${n} ${varios}`;

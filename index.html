@@ -15,6 +15,29 @@
       }
     </script>
 
+    <!-- Quién llega desde Google Ads: si la visita trae gclid (o utm_source=google),
+         se marca con una cookie de un día y los botones de WhatsApp cambian
+         "(Vengo de la web)" por "(Vengo de Google)", así recepción lo ve y el
+         contador del resumen diario lo separa (functions/api/wa-click.ts).
+         No guarda nada del visitante: solo la marca "google". -->
+    <script>
+      (function () {
+        try {
+          var q = location.search;
+          if (/[?&](gclid|gbraid|wbraid)=/.test(q) || /[?&]utm_source=google(&|$)/i.test(q)) {
+            document.cookie = "ba_src=google;path=/;max-age=86400;samesite=lax";
+          }
+          if (document.cookie.indexOf("ba_src=google") < 0) return;
+          document.addEventListener("click", function (e) {
+            var a = e.target.closest && e.target.closest('a[href*="wa.me/"]');
+            if (!a) return;
+            var h = a.getAttribute("href") || "";
+            a.setAttribute("href", h.replace("(Vengo%20de%20la%20web)", "(Vengo%20de%20Google)"));
+          }, true);
+        } catch (x) {}
+      })();
+    </script>
+
     <!-- Google Tag Manager -->
     <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
     new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
