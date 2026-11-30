@@ -9,7 +9,7 @@ import { StrictMode } from "react";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import App from "../src/App";
 import { ESPECIALIDADES, formatoPrecio } from "../src/paginas/especialidades";
-import { EspecialidadPage, EspecialidadesIndex, BUSCADOR_ESPECIALIDADES, PreciosPage, BUSCADOR_PRECIOS, TurnosPage, FORMULARIO_ORDEN, EstudiosPage, ContactoPage, NoEncontrada } from "../src/paginas/Paginas";
+import { EspecialidadPage, EspecialidadesIndex, BUSCADOR_ESPECIALIDADES, PreciosPage, BUSCADOR_PRECIOS, TurnosPage, FORMULARIO_ORDEN, EstudiosPage, ContactoPage, NoEncontrada, PacksDiciembrePage, PACKS_VENCIMIENTO } from "../src/paginas/Paginas";
 
 const SITE = "https://baconsultoriosmedicos.com.ar";
 const DIST = "dist";
@@ -27,7 +27,7 @@ function reemplazar(html: string, patron: RegExp, valor: string) {
   return html.replace(patron, valor);
 }
 
-function pagina(opts: { path: string; titulo: string; descripcion: string; ld: unknown[]; body: string; script?: string; archivo?: string }) {
+function pagina(opts: { path: string; titulo: string; descripcion: string; ld: unknown[]; body: string; script?: string; archivo?: string; noindex?: boolean }) {
   const url = SITE + opts.path;
   let html = base;
   html = reemplazar(html, /<title>[^<]*<\/title>/, `<title>${esc(opts.titulo)}</title>`);
@@ -45,6 +45,8 @@ function pagina(opts: { path: string; titulo: string; descripcion: string; ld: u
   html = html.replace(/\s*<link rel="modulepreload"[^>]*>/g, "");
   html = reemplazar(html, /<div id="root"><\/div>/, `<div id="root">${opts.body}</div>\n    ${TRACKING}${opts.script ?? ""}`);
   if (!html.includes("GTM-MG27TQ4T")) throw new Error("La página perdió GTM");
+  // Landings de campaña: accesibles para los anuncios, invisibles para Google.
+  if (opts.noindex) html = reemplazar(html, /<meta name="robots" content="[^"]*" \/>/, `<meta name="robots" content="noindex, follow" />`);
 
   // 404.html: Cloudflare la sirve con estado 404 para cualquier ruta que no
   // existe (sin ella, devolvía la home con 200 y Google la veía duplicada).
@@ -144,6 +146,17 @@ pagina({
   descripcion: "BA Consultorios Médicos en Almafuerte 3558, San Justo, a metros del shopping y de la plaza de San Justo. Horarios, mapa, cómo llegar, WhatsApp y teléfono. Atención particular.",
   ld: [migas([{ name: "Inicio", path: "/" }, { name: "Contacto", path: "/contacto/" }]), CLINICA],
   body: renderToStaticMarkup(<ContactoPage />),
+});
+
+// Landing de los packs de diciembre para los anuncios: noindex y fuera del sitemap.
+pagina({
+  path: "/packs-diciembre/",
+  titulo: "Packs de diciembre: ginecología, cardiología y dermatología | BA Consultorios Médicos",
+  descripcion: "Packs de diciembre en BA Consultorios Médicos, San Justo: ginecológico, cardiológico y dermatológico. Se piden por WhatsApp. Atención particular.",
+  ld: [],
+  body: renderToStaticMarkup(<PacksDiciembrePage />),
+  script: PACKS_VENCIMIENTO,
+  noindex: true,
 });
 
 pagina({
