@@ -91,13 +91,13 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     .map(([k, n]) => `${NOMBRES[k] ?? k} ${n}`)
     .join(", ");
 
+  // Las confirmaciones, cambios y cancelaciones no van en el Telegram (las
+  // maneja recepción); se siguen contando y van a la planilla de registro.
   const lineas = [
     `🌙 ¡Hola! Así cerró el ${etiquetaDia(dia)}:`,
     "",
-    `📅 ${plural(totalRes, "1 reserva online (viene de Sati Studio)", "reservas online (vienen de Sati Studio)")}`,
-    `✅ ${plural(confirmadas, "1 paciente confirmó su turno", "pacientes confirmaron su turno")}`
+    `📅 ${plural(totalRes, "1 reserva online (viene de Sati Studio)", "reservas online (vienen de Sati Studio)")}`
   ];
-  if (canceladas > 0) lineas.push(`❌ ${plural(canceladas, "1 paciente canceló su turno", "pacientes cancelaron su turno")}`);
   lineas.push(
     `💬 ${plural(totalWa, "1 persona abrió el WhatsApp", "personas abrieron el WhatsApp")}${detalle ? ` (${detalle})` : ""}`,
     "",
