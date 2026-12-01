@@ -69,6 +69,15 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const dia = /^\d{4}-\d{2}-\d{2}$/.test(pedido) ? pedido : diaACerrar();
   const silencioso = url.searchParams.get("silencioso") === "1";
 
+  // El workflow pide el resumen varias veces por noche, porque GitHub a veces
+  // saltea ejecuciones programadas (pasó el 29 y el 30/11). Solo el primer
+  // pedido del día manda el Telegram; los demás no hacen nada. Si se pide un
+  // día puntual con ?fecha=, se manda igual (reenvío a mano).
+  const marca = `resumen:${dia}`;
+  if (!pedido && env.AVISOS && (await env.AVISOS.get(marca))) {
+    return new Response(JSON.stringify({ ok: true, dia, yaEnviado: true }), { headers: { "content-type": "application/json" } });
+  }
+
   const wa = await leerContador(env, `wa:${dia}`);
   const res = await leerContador(env, `res:${dia}`);
   const totalWa = Object.values(wa).reduce((a, b) => a + b, 0);
@@ -95,7 +104,10 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     "¡Mañana seguimos! 💜 Sati Studio"
   );
 
-  if (!silencioso) await avisarATodas(env, lineas.join("\n"));
+  if (!silencioso) {
+    await avisarATodas(env, lineas.join("\n"));
+    await env.AVISOS?.put(marca, "1", { expirationTtl: 3 * 86400 });
+  }
 
   const fila: Record<string, string | number> = {
     fecha: dia,

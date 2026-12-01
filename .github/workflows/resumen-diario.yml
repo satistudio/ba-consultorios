@@ -7,11 +7,21 @@ name: Resumen diario por Telegram
 # GitHub atrasa los cron (llegó a correr 3-4 h tarde). No importa: la web
 # resume siempre el día argentino que terminó (diaACerrar en _lib/avisos.ts).
 # Se sacó de las 00:00 UTC porque es la hora en que GitHub más se atrasa.
+# Corre tres veces (23:13, 01:43 y 05:23 hora AR) porque GitHub a veces saltea
+# ejecuciones (pasó el 29 y el 30/11). La web manda el Telegram solo la primera
+# vez; las otras no hacen nada. A mano (Run workflow) se puede pedir un día puntual.
 
 on:
   schedule:
     - cron: "13 2 * * *"
+    - cron: "43 4 * * *"
+    - cron: "23 8 * * *"
   workflow_dispatch:
+    inputs:
+      fecha:
+        description: "Día a reenviar (AAAA-MM-DD). Vacío = el día que terminó."
+        required: false
+        default: ""
 
 jobs:
   resumen:
@@ -20,8 +30,14 @@ jobs:
       - name: Pedir el resumen a la web
         env:
           AVISOS_SECRET: ${{ secrets.AVISOS_SECRET }}
+          FECHA: ${{ github.event.inputs.fecha }}
         run: |
           if [ -z "$AVISOS_SECRET" ]; then echo "Falta el secreto AVISOS_SECRET"; exit 1; fi
-          curl -sS --fail-with-body -X POST \
+          URL="https://baconsultoriosmedicos.com.ar/api/resumen-whatsapp"
+          if [ -n "$FECHA" ]; then
+            if ! echo "$FECHA" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'; then echo "Fecha inválida: $FECHA"; exit 1; fi
+            URL="$URL?fecha=$FECHA"
+          fi
+          curl -sS --fail-with-body --retry 3 --retry-delay 20 -X POST \
             -H "Authorization: Bearer $AVISOS_SECRET" \
-            https://baconsultoriosmedicos.com.ar/api/resumen-whatsapp
+            "$URL"
