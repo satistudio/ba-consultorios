@@ -9,7 +9,8 @@ name: Resumen diario por Telegram
 # Se sacó de las 00:00 UTC porque es la hora en que GitHub más se atrasa.
 # Corre tres veces (23:13, 01:43 y 05:23 hora AR) porque GitHub a veces saltea
 # ejecuciones (pasó el 29 y el 30/11). La web manda el Telegram solo la primera
-# vez; las otras no hacen nada. A mano (Run workflow) se puede pedir un día puntual.
+# vez; las otras no hacen nada. A mano (Run workflow) se puede pedir un día puntual;
+# con "silencioso" tildado solo se carga en la planilla, sin Telegram.
 
 on:
   schedule:
@@ -22,6 +23,11 @@ on:
         description: "Día a reenviar (AAAA-MM-DD). Vacío = el día que terminó."
         required: false
         default: ""
+      silencioso:
+        description: "Solo cargar en la planilla, sin mandar Telegram a las socias"
+        type: boolean
+        required: false
+        default: false
 
 jobs:
   resumen:
@@ -31,12 +37,14 @@ jobs:
         env:
           AVISOS_SECRET: ${{ secrets.AVISOS_SECRET }}
           FECHA: ${{ github.event.inputs.fecha }}
+          SILENCIOSO: ${{ github.event.inputs.silencioso }}
         run: |
           if [ -z "$AVISOS_SECRET" ]; then echo "Falta el secreto AVISOS_SECRET"; exit 1; fi
           URL="https://baconsultoriosmedicos.com.ar/api/resumen-whatsapp"
           if [ -n "$FECHA" ]; then
             if ! echo "$FECHA" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'; then echo "Fecha inválida: $FECHA"; exit 1; fi
             URL="$URL?fecha=$FECHA"
+            if [ "$SILENCIOSO" = "true" ]; then URL="$URL&silencioso=1"; fi
           fi
           curl -sS --fail-with-body --retry 3 --retry-delay 20 -X POST \
             -H "Authorization: Bearer $AVISOS_SECRET" \
